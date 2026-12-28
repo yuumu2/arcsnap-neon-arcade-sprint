@@ -1,61 +1,35 @@
-// Every tuning number and colour in one place. The playfield is a fixed 1280x720 logical area;
-// the renderer scales it to the window, so no rule below depends on the screen size.
-
-export const FIELD = { width: 1280, height: 720, groundY: 664 };
-
-/** The simulation's fixed step, in seconds: 60 updates a second whatever the display's rate. */
-export const STEP = 1 / 60;
-
-export const PLAYER = {
-  width: 72,
-  height: 24,
-  speed: 560,
-  invulnerable: 1.5,
-};
-
-export const LIVES = 3;
-
-export const BLOCK = {
-  minWidth: 40,
-  maxWidth: 110,
-  height: 36,
-  speed: 240,
-  speedPerLevel: 30,
-  speedJitter: 90,
-  interval: 0.55,
-  intervalScale: 0.88,
-  minInterval: 0.14,
-  dodgePoints: 1,
-};
-
-export const COIN = {
-  size: 24,
-  speed: 190,
-  speedPerLevel: 14,
-  interval: 1.4,
-  intervalJitter: 0.8,
-  points: 10,
-};
-
-/** Seconds of play per level, and the last level: speeds and spawn rates stop growing there. */
-export const LEVEL = { seconds: 12, max: 12 };
-
-/** How many falling things can exist at once; the pool is allocated once, at boot. */
-export const POOL_SIZE = 64;
-
-export const PALETTE = {
-  backdrop: '#11141b',
-  sky: '#1b1f2a',
-  ground: '#2a3040',
-  player: '#4fc3f7',
-  block: '#e5534b',
-  coin: '#f2c94c',
-  panel: '#252b38',
-  text: '#eef1f5',
-  muted: '#8b93a3',
-};
-
-export const FONT = 'system-ui, -apple-system, "Segoe UI", sans-serif';
-
-/** Where the best score is kept between visits (this browser only). */
-export const BEST_KEY = 'block-dodger.best';
+// Shared arena dimensions, visual tokens and balance tables.
+export const R = 317,
+  DEG = Math.PI / 180,
+  TAU = 2 * Math.PI
+export const NEON_PALETTE = {
+  cyan: '#21f6ff',
+  pink: '#ff2db6',
+  gold: '#ffda48',
+  red: '#ff3157',
+  white: '#effaff',
+  muted: '#91a7cd',
+}
+export const TIER_CONFIGS = [
+  ['IGNITION', 1.55, 2.8, 2, 1, 0, 6, '#20ecff'],
+  ['CURRENT', 1.55, 2, 3, 3, 0, 5, '#479aff'],
+  ['HIGH VOLT', 1.55 * 1.18, 1.8, 3, 4, 0.23, 4, '#a077ff'],
+  ['MELTDOWN', 1.55 * 1.18, 1.65, 5, 4, 0.24, 3, '#ff425e'],
+].map(([name, speed, interval, count, mines, darts, flux, tint]) => ({
+  name,
+  speed,
+  interval,
+  count,
+  mines,
+  darts,
+  flux,
+  tint,
+}))
+export const SCORE_RULES = { bit: 100, dart: 150, core: 250, mine: 400, decay: 3.5, shield: 1500 }
+export const RANK_THRESHOLDS = [
+  ['S+', 40000],
+  ['S', 25000],
+  ['A', 15000],
+  ['B', 8000],
+  ['C', 0],
+]
