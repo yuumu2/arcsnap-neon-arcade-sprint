@@ -1,5 +1,5 @@
 // Side-wing instruments, vector title lettering and settlement card.
-import { NEON_PALETTE as P, TIER_CONFIGS } from './config.js'
+import { NEON_PALETTE as P, TIER_CONFIGS, SCORE_RULES } from './config.js'
 const { white, cyan, gold, pink, muted, red } = P
 const format = (n) => n.toLocaleString('en-US')
 function label(c, str, x, y, size, color = white, spacing = 0, max = 1200) {
@@ -10,66 +10,86 @@ function label(c, str, x, y, size, color = white, spacing = 0, max = 1200) {
   c.fillStyle = color
   c.fillText(str, x, y, max)
 }
-function panel(c, x, y, w, h, r, fill, edge) {
+function panel(c, x, y, w, h, r, fill, edge, width = 2) {
   c.beginPath()
   c.roundRect(x, y, w, h, r)
   c.fillStyle = fill
   c.fill()
   if (edge) {
     c.strokeStyle = edge
-    c.lineWidth = 2
+    c.lineWidth = width
     c.stroke()
   }
 }
-function button(c, y, text) {
+function button(c, y, text, size = 26) {
   panel(c, 398, y + 6, 484, 64, 10, '#ab6617')
   panel(c, 398, y, 484, 64, 10, gold)
-  label(c, text, 640, y + 34, 26, '#100e20', 1)
+  label(c, text, 640, y + 34, size, '#100e20', 1)
 }
+
 function bar(c, y, n, color) {
-  for (let i = 0; i < 20; i++) {
-    c.fillStyle = '#1b2841'
-    c.fillRect(55 + i * 10, y, 8, 14)
+  panel(c, 75, y - 4, 204, 28, 5, '#101c34', '#526887')
+  for (let i = 0; i < 10; i++) {
+    c.fillStyle = '#293654'
+    c.fillRect(79 + i * 20, y, 16, 20)
     c.fillStyle = color
-    c.fillRect(55 + i * 10, y, 8 * Math.max(0, Math.min(1, n * 20 - i)), 14)
+    c.fillRect(79 + i * 20, y, 16 * Math.max(0, Math.min(1, n * 10 - i)), 20)
   }
 }
 export function renderGameplayHud(c, s) {
-  const tint = TIER_CONFIGS[s.tier].tint
-  label(c, 'SCORE', 155, 165, 21, muted, 4)
-  label(c, format(s.score), 155, 220, 56, white, 0, 257)
-  label(c, 'STREAK', 155, 314, 21, muted, 4)
-  label(c, '×' + s.streak, 155, 367, 56, pink)
-  bar(c, 407, s.decay / 3.5, pink)
+  const left = 177,
+    right = 1103,
+    ink = '#c8dcf5',
+    tier = TIER_CONFIGS[s.tier]
+  label(c, 'SCORE', left, 158, 25, ink, 4)
+  label(c, format(s.score), left, 217, 58, white, 0, 210)
+  label(c, 'STREAK', left, 303, 25, ink, 4)
+  label(c, '×' + s.streak, left, 360, 58, pink)
+  bar(c, 401, s.decay / SCORE_RULES.decay, pink)
   const flash = s.gold && s.gold < 1.2 && s.ticks % 24 < 12
-  label(c, s.gold ? 'GOLD SURGE' : 'SURGE', 155, 492, 21, gold, 3)
-  label(c, s.gold ? s.gold.toFixed(1) + 's' : s.charge + '%', 155, 543, 50, flash ? white : gold)
-  bar(c, 578, s.gold ? s.gold / 5 : s.charge / 100, flash ? white : gold)
-  label(c, 'TIME LEFT', 1125, 169, 21, muted, 4)
+  label(c, s.gold ? 'GOLD SURGE' : 'SURGE', left, 485, 25, ink, 2, 208)
+  label(c, s.gold ? s.gold.toFixed(1) + 's' : s.charge + '%', left, 540, 54, flash ? white : gold)
+  bar(c, 580, s.gold ? s.gold / 5 : s.charge / 100, flash ? white : gold)
+  label(c, 'TIME LEFT', right, 158, 25, ink, 3)
   label(
     c,
-    s.time.toFixed(1),
-    1125,
-    237,
-    79,
+    s.time.toFixed(1) + 's',
+    right,
+    222,
+    72,
     s.tier === 3 ? (s.ticks % 100 < 50 ? gold : red) : white,
     0,
-    250,
+    210,
   )
-  panel(c, 998, 327, 254, 53, 26, tint + '21', tint)
-  label(c, 'TIER ' + (s.tier + 1) + ' - ' + TIER_CONFIGS[s.tier].name, 1125, 355, 21, tint, 1, 232)
-  if (s.tier === 3) label(c, '+50% CLUTCH', 1125, 410, 19, gold, 2)
-  label(c, 'SHIELDS', 1125, 492, 21, muted, 4)
+  panel(
+    c,
+    right - 102,
+    312,
+    204,
+    96,
+    46,
+    s.tier === 2 ? 'rgba(130,80,255,0.28)' : tier.tint + '42',
+    tier.tint,
+    3,
+  )
+  label(c, 'TIER ' + (s.tier + 1), right, 345, 33, white, 2)
+  label(c, tier.name, right, 381, 21, '#e8e2ff', 2, 179)
+  if (s.tier === 3) label(c, '+50% CLUTCH', right, 438, 19, gold, 2)
+  label(c, 'SHIELDS', right, 485, 25, ink, 4)
   for (let i = 0; i < 3; i++) {
     c.save()
-    c.translate(1059 + i * 66, 552)
+    c.translate(right + (i - 1) * 69, 552)
     c.rotate(Math.PI / 4)
     const lit = i < s.shields
-    panel(c, -17, -17, 34, 34, 3, lit ? '#0d505e' : '#111629', lit ? cyan : '#41516c')
-    if (lit) panel(c, -11, -11, 22, 22, 1, cyan)
+    panel(c, -18, -18, 36, 36, 3, lit ? '#0d505e' : '#111629', lit ? cyan : '#4e6587', 3)
+    if (lit) panel(c, -12, -12, 24, 24, 1, cyan)
+    else {
+      c.strokeStyle = '#4e6587aa'
+      c.stroke(new Path2D('M-12 -17L-2 -3L-7 3L6 6L11 17'))
+    }
     c.restore()
   }
-  if (s.notice) label(c, s.message, 1125, 623, 22, red, 1)
+  if (s.notice) label(c, s.message, right, 623, 22, red, 1, 208)
 }
 // Block glyph outlines in a 70 by 100 design grid.
 const glyphs = {
@@ -80,18 +100,19 @@ const glyphs = {
   N: 'M0 100V0H23L50 54V0H72V100H49L22 48V100Z',
   P: 'M0 100V0H57L72 15V55L57 70H24V100ZM24 48H49V22H24Z',
 }
-export function renderTitleScreen(c, s) {
-  const scrim = c.createLinearGradient(0, 117, 0, 630)
-  for (const [p, a] of [
-    [0, 0],
-    [0.22, 0.95],
-    [0.62, 0.98],
-    [0.87, 0.88],
-    [1, 0],
-  ])
-    scrim.addColorStop(p, 'rgba(4,6,20,' + a + ')')
+export function drawTitleScrim(c) {
+  c.save()
+  c.translate(0, -46)
+  c.scale(5, 1)
+  const scrim = c.createRadialGradient(0, 0, 68, 0, 0, 152)
+  scrim.addColorStop(0, '#040614')
+  scrim.addColorStop(0.6, '#040614fa')
+  scrim.addColorStop(1, '#04061400')
   c.fillStyle = scrim
-  c.fillRect(0, 117, 1280, 513)
+  c.fillRect(-152, -152, 304, 304)
+  c.restore()
+}
+export function renderTitleScreen(c, s) {
   c.save()
   c.translate(216, 214)
   c.transform(1.47, 0, -0.25, 1.45, 0, 0)
@@ -115,56 +136,80 @@ export function renderTitleScreen(c, s) {
   c.shadowBlur = 19
   c.fill(new Path2D('M279 -22L222 58H251L232 119L278 39H253Z'))
   c.restore()
-  label(c, '60 SECONDS - ONE BUTTON - SWEEP & SNAP', 640, 407, 24, white, 3)
-  panel(c, 301, 456, 678, 61, 30, '#09152afa', '#325172')
-  label(c, '[ HOLD ]', 380, 488, 21, cyan)
-  label(c, 'SWEEP CHORD', 515, 488, 20)
-  label(c, '[ RELEASE ]', 689, 488, 21, cyan)
-  label(c, 'SNAP & FLIP', 866, 488, 20)
-  button(c, 552, 'SPACE OR CLICK TO PLAY')
-  panel(c, 526, 640, 228, 42, 21, '#050712f5')
-  label(c, 'BEST  ' + format(s.best), 640, 663, 21, gold, 3)
+
+  label(c, '60 SECONDS • ONE BUTTON • SWEEP & SNAP', 640, 401, 24, white, 3)
+  const actions = [
+    ['[ HOLD ]', 'SWEEP'],
+    ['[ RELEASE ]', 'SNAP'],
+    ['[ TAP ]', 'FLIP'],
+  ]
+  c.font = '900 22px Arial,sans-serif'
+  c.letterSpacing = '0px'
+  const groups = actions.map((pair) =>
+    pair.map((text) => ({ text, width: c.measureText(text).width })),
+  )
+  const total = groups.flat().reduce((n, item) => n + item.width, 30 + 56)
+  let x = 640 - total / 2
+  panel(c, x - 28, 433, total + 56, 61, 30, '#09152a', '#325172')
+  groups.forEach(([key, verb], i) => {
+    if (i) {
+      label(c, '•', x + 14, 465, 20, muted)
+      x += 28
+    }
+    label(c, key.text, x + key.width / 2, 465, 22, cyan)
+    x += key.width + 10
+    label(c, verb.text, x + verb.width / 2, 465, 22)
+    x += verb.width
+  })
+  button(c, 528, 'SPACE OR CLICK TO PLAY')
+  panel(c, 526, 609, 228, 40, 20, '#050712')
+  label(c, 'BEST  ' + format(s.best), 640, 631, 21, gold, 3, 210)
 }
 export function renderGameOverScreen(c, s) {
-  c.fillStyle = '#030511bc'
+  c.fillStyle = '#03051183'
   c.fillRect(0, 0, 1280, 720)
-  panel(c, 240, 75, 800, 570, 27, '#090f23fa', '#366283')
-  panel(c, 503, 73, 274, 5, 2, cyan)
+  const border = c.createLinearGradient(0, 100, 0, 620)
+  border.addColorStop(0, '#9adfff')
+  border.addColorStop(0.15, '#48749c')
+  border.addColorStop(1, '#324c70')
+  panel(c, 260, 100, 760, 520, 25, 'rgba(8,14,30,0.85)', border)
   label(
     c,
     s.shields ? '60s RUN COMPLETE' : 'SYSTEM SHATTERED',
     640,
-    128,
-    31,
+    137,
+    30,
     s.shields ? cyan : red,
     4,
   )
-  if (!s.shields) label(c, 'SURVIVED ' + (60 - s.time).toFixed(1) + 's', 640, 164, 18, muted, 2)
-  label(c, format(s.score), 564, 225, 100, white, 0, 475)
+  if (!s.shields) label(c, 'SURVIVED ' + (60 - s.time).toFixed(1) + 's', 558, 166, 17, muted, 2)
+  label(c, format(s.score), 558, s.shields ? 208 : 222, 90, white, 0, 455)
   c.save()
-  c.translate(888, 222)
-  c.rotate(-0.15)
-  panel(c, -74, -62, 148, 124, 12, '#ffcd3911', gold)
-  label(c, 'RANK', 0, -37, 20, gold, 4)
-  label(c, s.rank, 0, 19, 79, gold)
+  c.translate(878, 224)
+  c.rotate(-0.14)
+  for (let w = 24; w > 4; w -= 4) panel(c, -73, -59, 146, 118, 12, 'transparent', '#ffae0010', w)
+  panel(c, -73, -59, 146, 118, 12, '#ffcd3911', gold, 4)
+  label(c, 'RANK', 0, -34, 21, gold, 4)
+  label(c, s.rank, 0, 20, 74, gold)
   c.restore()
   if (s.newBest) {
-    panel(c, 460, 278, 208, 34, 4, pink)
-    label(c, 'NEW BEST!', 564, 296, 21, '#100821', 2)
+    const y = s.shields ? 265 : 277
+    panel(c, 450, y, 216, 34, 5, '#d91b7a')
+    label(c, 'NEW BEST!', 558, y + 18, 25, '#ffffff', 2)
   }
   const stats = [
     ['SNAPPED', s.snapped],
     ['BEST SNAP', format(s.bestSnap)],
     ['SURGES', s.surges],
-    ['SHIELDS', s.shields + ' / 3'],
+    ['SHIELDS (' + s.shields + '/3)', '+' + format(s.shields * SCORE_RULES.shield)],
   ]
   stats.forEach(([name, val], i) => {
-    const x = 469 + (i % 2) * 342,
-      y = 329 + Math.floor(i / 2) * 93
-    panel(c, x - 164, y, 328, 84, 10, '#111d36')
-    label(c, name, x, y + 22, 22, muted, 2)
-    label(c, String(val), x, y + 59, 37)
+    const x = 470 + (i % 2) * 340,
+      y = 318 + Math.floor(i / 2) * 89
+    panel(c, x - 164, y, 328, 82, 10, '#111d36f5')
+    label(c, name, x, y + 21, 24, '#a9c2e0', 1)
+    label(c, String(val), x, y + 59, 41, i === 3 ? cyan : white)
   })
-  button(c, 525, 'SPACE / CLICK - PLAY AGAIN')
-  label(c, 'ESC - TITLE', 640, 621, 17, muted, 2)
+  button(c, 500, 'PLAY AGAIN', 36)
+  label(c, 'SPACE / CLICK TO RESTART • ESC FOR TITLE', 640, 595, 20, '#9fb6d4', 1)
 }

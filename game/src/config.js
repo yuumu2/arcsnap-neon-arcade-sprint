@@ -4,9 +4,10 @@ export const R = 317,
   TAU = 2 * Math.PI
 export const NEON_PALETTE = {
   cyan: '#21f6ff',
-  pink: '#ff2db6',
+  pink: '#ff38d4',
   gold: '#ffda48',
-  red: '#ff3157',
+  red: '#ff2424',
+  ember: '#ff521a',
   white: '#effaff',
   muted: '#91a7cd',
 }

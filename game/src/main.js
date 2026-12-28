@@ -11,8 +11,8 @@ export function stage(screen, seed, shot) {
   const title = screen === 'start'
   Object.assign(s, {
     tier: title ? 0 : 2,
-    angle: (title ? -40 : -50) * DEG,
-    anchor: (title ? -135 : -190) * DEG,
+    angle: (title ? -55 : -50) * DEG,
+    anchor: (title ? -174 : -190) * DEG,
     score: 18450,
     time: 24.3,
     streak: 5,
@@ -23,30 +23,36 @@ export function stage(screen, seed, shot) {
   })
   const items = title
     ? [
-        [-117, -245],
-        [52, -231, 'core'],
-        [133, -222],
-        [-268, 81],
-        [266, 79],
+        [-158, -211],
+        [-56, -253, 'core'],
+        [36, -264],
+        [179, -197, 'mine'],
       ]
     : [
         [-244, -89],
-        [-161, -191],
+        [-161, -191, 'dart'],
         [-60, -253, 'core'],
-        [55, -202],
-        [-52, -139],
+        [48, -225],
+        [-62, -156],
         [-151, 81, 'mine'],
         [169, 57, 'mine'],
-        [61, 144],
+        [5, 119],
         [-89, 223],
-        [235, 142, 'core'],
-        [240, -64],
+        [197, 154, 'core'],
+        [240, -64, 'dart'],
         [-249, 125],
       ]
-  s.entities = items.map(([x, y, kind = 'bit']) => ({ x, y, kind, age: 1 + s.random(), base: y }))
+  s.entities = items.map(([x, y, kind = 'bit']) => ({
+    x,
+    y,
+    kind,
+    a: Math.atan2(y, x),
+    age: 1 + s.random(),
+    base: y,
+  }))
   if (!title) {
-    s.burns = [{ a: -0.17, age: 0.18 }]
-    s.effects = [{ points: 2340, x: 79, y: 255, life: 0.27 }]
+    s.burns = [{ a: 0.35, age: 0.18 }]
+    s.effects = [{ points: 3120, x: 64, y: 262, life: 0.34 }]
   }
   if (screen === 'end')
     Object.assign(s, {

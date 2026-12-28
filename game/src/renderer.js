@@ -1,7 +1,12 @@
 // Layered neon arena, cached light blooms, actors and transient effects.
 import { NEON_PALETTE as P, R, TAU, DEG, TIER_CONFIGS } from './config.js'
 import { computeSweptArc, isPointInCrescent, pointOnRing as pos } from './chord_snap.js'
-import { renderGameplayHud, renderTitleScreen, renderGameOverScreen } from './screens.js'
+import {
+  drawTitleScrim,
+  renderGameplayHud,
+  renderTitleScreen,
+  renderGameOverScreen,
+} from './screens.js'
 const { cyan, pink, gold, red, white } = P
 const blooms = new Map()
 export function prepareGlowSprites() {
@@ -99,16 +104,17 @@ export function drawArenaAndReactor(c, s) {
   if (s.vent) arc(c, R * (1 - s.vent / 0.6), gold, 5)
   for (const b of s.burns) {
     const warn = b.age < 0.45,
-      col = warn ? gold : red
+      col = warn ? '#ff681d' : '#ff173b'
     c.save()
     c.globalAlpha =
       Math.min(1, (2.95 - b.age) / 0.3) * (warn ? 0.78 + 0.22 * Math.cos(b.age * 39) : 1)
     arc(c, R, col + '55', 31, b.a - 0.14, b.a + 0.14)
     arc(c, R, col, 11, b.a - 0.14, b.a + 0.14)
-    for (let i = -3; i <= 3; i++) {
-      const a = b.a + i * 0.04
-      line(c, pos(a - 0.013, 306), pos(a, 296), col, 4)
-      line(c, pos(a + 0.013, 306), pos(a, 296), col, 4)
+
+    for (let i = -2; i <= 2; i++) {
+      const a = b.a + i * 0.054
+      line(c, pos(a - 0.023, 310), pos(a, 291), col, 6)
+      line(c, pos(a + 0.023, 310), pos(a, 291), col, 6)
     }
     c.restore()
   }
@@ -134,14 +140,30 @@ export function drawChordAndCrescent(c, s) {
     col = w > Math.PI ? red : (live ? s.gold : f.gold) ? gold : cyan
   c.save()
   if (!live) c.globalAlpha = (f.life / 0.19) * (f.points ? 1 : 0.24)
+  if (w <= Math.PI) {
+    arc(c, R, col + '66', 17, a, b, dir)
+    arc(c, R, col, 9, a, b, dir)
+    arc(c, R, white, 3, a, b, dir)
+  }
   if (live) {
     const start = a + dir * 125 * DEG,
       end = a + dir * 165 * DEG
     arc(c, R, gold + '55', 24, start, end, dir)
     arc(c, R, gold, 9, start, end, dir)
     for (const t of [start, end]) line(c, pos(t, 303), pos(t, 331), gold, 5)
-    if (w >= 155 * DEG)
-      arc(c, 338, gold, 8, a + dir * 155 * DEG, a + dir * Math.min(w, Math.PI), dir)
+
+    if (w >= 155 * DEG) {
+      const warning = a + dir * 155 * DEG,
+        limit = a + dir * Math.PI
+      const from = pos(warning, 338),
+        to = pos(limit, 338)
+      const gauge = c.createLinearGradient(from.x, from.y, to.x, to.y)
+      gauge.addColorStop(0, '#ffbc24')
+      gauge.addColorStop(1, '#ff4017')
+      arc(c, 338, '#592835', 9, warning, limit, dir)
+      arc(c, 338, gauge, 10, warning, a + dir * Math.min(w, Math.PI), dir)
+      line(c, pos(limit, 324), pos(limit, 352), '#ff481b', 8)
+    }
   }
   if (w <= Math.PI) {
     c.save()
@@ -151,7 +173,7 @@ export function drawChordAndCrescent(c, s) {
     c.clip()
     c.fillStyle = live ? col + '38' : '#ffffffbc'
     c.fillRect(-R, -R, R * 2, R * 2)
-    for (let x = -970; x < 650; x += 28) line(c, { x, y: R }, { x: x + 634, y: -R }, col + '36', 4)
+    for (let x = -970; x < 650; x += 30) line(c, { x, y: R }, { x: x + 634, y: -R }, col + '40', 5)
     c.restore()
   }
   c.shadowBlur = 19
@@ -183,27 +205,38 @@ export function drawEntities(c, s) {
     c.save()
     c.translate(t.x, t.y)
     if (core && t.age > 3.2 && s.ticks % 24 < 10) c.globalAlpha = 0.38
-    bloom(c, 0, 0, 51, col)
+    bloom(c, 0, 0, mine ? 68 : 51, mine ? P.ember : col)
     if (mine) {
       c.rotate(t.age)
       if (t.age < 0.8) {
         arc(c, 32 - t.age * 8, red, 3)
         c.globalAlpha = 0.35
       }
-      poly(c, 20, 27, red, 4, '#600922', 16)
-      arc(c, 10, white, 3)
-      arc(c, 5, red, 6)
+      arc(c, 35, '#ff542977', 3)
+      c.lineJoin = 'round'
+      poly(c, 16, 29, '#ff4921', 4, red, 18)
+      arc(c, 12, '#550608', 6)
+      arc(c, 8, '#ffdcb4', 3)
+      arc(c, 4, red, 6)
     } else if (core) {
       poly(c, 6, 23, gold, 5, '#9c5609')
       poly(c, 6, 13, white, 3, gold)
     } else if (t.kind === 'dart') {
       c.rotate(t.a)
-      line(c, { x: -88, y: 0 }, { x: 0, y: 0 }, pink + '88', 6)
-      c.save()
-      c.scale(1.35, 0.66)
-      poly(c, 3, 24, pink, 5, '#97105e', 24, 0)
-      c.restore()
-      line(c, { x: -10, y: 0 }, { x: 12, y: 0 }, white, 4)
+
+      const trail = c.createLinearGradient(-86, 0, -12, 0)
+      trail.addColorStop(0, pink + '00')
+      trail.addColorStop(1, pink)
+      for (const y of [-8, 0, 8]) line(c, { x: y ? -60 : -86, y }, { x: -10, y }, trail, y ? 3 : 6)
+      c.lineJoin = 'round'
+      c.beginPath()
+      c.moveTo(30, 0)
+      c.lineTo(-23, -16)
+      c.lineTo(-13, 0)
+      c.lineTo(-23, 16)
+      c.closePath()
+      paint(c, pink, 5, '#96106a')
+      line(c, { x: -12, y: 0 }, { x: 15, y: 0 }, white, 4)
       c.rotate(-t.a)
     } else {
       poly(c, 4, 22, pink, 5, '#850e61')
@@ -216,8 +249,10 @@ export function drawEntities(c, s) {
       computeSweptArc(s) <= Math.PI &&
       isPointInCrescent(t, s.anchor, s.dir, computeSweptArc(s))
     ) {
-      c.setLineDash([19, 13, 19, 0])
-      poly(c, 4, 36, white, 3.5)
+      const radius = t.kind === 'dart' ? 46 : 36
+      const edge = radius * Math.SQRT2
+      c.setLineDash([19, edge - 38, 19, 0])
+      poly(c, 4, radius, white, 3.5)
     }
     c.restore()
   }
@@ -226,18 +261,23 @@ export function drawEntities(c, s) {
   c.scale(1, s.dir)
   const col = s.gold ? gold : cyan
   if (s.inv && s.ticks % 18 < 9) c.globalAlpha = 0.38
-  for (let i = 0; i < 13; i++) arc(c, R, col + '46', 15 - i, -0.045 * i - 0.07, -0.045 * i)
+
+  for (let i = 0; i < 30; i++) {
+    const end = -i * DEG
+    arc(c, R + 6, col + '44', 32 - i, end - DEG * 1.2, end)
+    arc(c, R + 7, col, 16 - i * 0.5, end - DEG * 1.2, end)
+  }
   c.translate(R, 0)
-  bloom(c, 0, 0, 65, col)
+  bloom(c, 0, 0, 71, col)
+  c.lineJoin = 'round'
   c.beginPath()
-  c.moveTo(0, 32)
-  c.lineTo(-22, -22)
-  c.lineTo(0, -12)
-  c.lineTo(22, -22)
+  c.moveTo(0, 29)
+  c.lineTo(-24, -23)
+  c.lineTo(0, -13)
+  c.lineTo(24, -23)
   c.closePath()
-  paint(c, '#061c39', 8, white)
-  paint(c, col, 5)
-  line(c, { x: 0, y: -10 }, { x: 0, y: 11 }, col, 6)
+  paint(c, '#062542', 12, '#fff')
+  paint(c, col, 7, '#fff')
   c.restore()
 }
 export function drawBursts(c, e) {
@@ -248,11 +288,21 @@ export function drawBursts(c, e) {
   }
 }
 export function drawPopup(c, e) {
-  c.font = '900 39px Arial,sans-serif'
+  c.save()
+  c.translate(0, -16)
+  const radius = 29 + (0.9 - e.life) * 38
+  arc(c, radius, gold + '55', 3)
+  for (let i = 0; i < 15; i++) {
+    const a = i * 2.4,
+      r = radius + 4 + (i % 4) * 5
+    line(c, pos(a, r), pos(a, r + 6 + (i % 5)), i % 3 ? gold + 'a0' : white, 3)
+  }
+  c.restore()
+  c.font = '900 45px Arial,sans-serif'
   c.textAlign = 'center'
   c.lineWidth = 7
   c.strokeStyle = '#060a21'
-  c.fillStyle = e.perfect ? gold : white
+  c.fillStyle = gold
   const label = '+' + e.points.toLocaleString('en-US')
   c.strokeText(label, 0, 0)
   c.fillText(label, 0, 0)
@@ -276,9 +326,10 @@ export function renderGameFrame(c, s, screen) {
   applyShake(c, s)
   drawArenaAndReactor(c, s)
   drawChordAndCrescent(c, s)
+  if (screen === 'start') drawTitleScrim(c)
   drawEntities(c, s)
   drawHitstop(c, s)
-  for (const e of s.effects) {
+  for (const e of screen === 'end' ? [] : s.effects) {
     c.save()
     c.translate(e.x, e.y - (e.points ? (0.9 - e.life) * 66 : 0))
     c.globalAlpha = Math.min(1, e.life * 3)
