@@ -100,6 +100,19 @@ const glyphs = {
   N: 'M0 100V0H23L50 54V0H72V100H49L22 48V100Z',
   P: 'M0 100V0H57L72 15V55L57 70H24V100ZM24 48H49V22H24Z',
 }
+// The cover mine follows the upper-right rim, clear of the glider and logo.
+export const titleMine = [203, -189, 'mine']
+
+export function drawTitleMineRing(c, ticks) {
+  // Captures use tick zero, the bright point of the attract animation.
+  const pulse = (1 + Math.cos(ticks * Math.PI / 72)) / 2
+  c.beginPath()
+  c.arc(0, 0, 33 + 3 * pulse, 0, 2 * Math.PI)
+  c.strokeStyle = 'rgba(255, 87, 40, ' + (0.5 + 0.23 * pulse) + ')'
+  c.lineWidth = 3 + pulse
+  c.stroke()
+}
+
 export function drawTitleScrim(c) {
   c.save()
   c.translate(0, -46)

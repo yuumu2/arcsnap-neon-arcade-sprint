@@ -3,6 +3,7 @@ import { NEON_PALETTE as P, R, TAU, DEG, TIER_CONFIGS } from './config.js'
 import { computeSweptArc, isPointInCrescent, pointOnRing as pos } from './chord_snap.js'
 import {
   drawTitleScrim,
+  drawTitleMineRing,
   renderGameplayHud,
   renderTitleScreen,
   renderGameOverScreen,
@@ -197,7 +198,7 @@ export function drawChordAndCrescent(c, s) {
   arc(c, 10, white, 5)
   c.restore()
 }
-export function drawEntities(c, s) {
+export function drawEntities(c, s, title = false) {
   for (const t of s.entities) {
     const mine = t.kind === 'mine',
       core = t.kind === 'core',
@@ -212,7 +213,8 @@ export function drawEntities(c, s) {
         arc(c, 32 - t.age * 8, red, 3)
         c.globalAlpha = 0.35
       }
-      arc(c, 35, '#ff542977', 3)
+      if (title) drawTitleMineRing(c, s.ticks)
+      else arc(c, 35, '#ff542977', 3)
       c.lineJoin = 'round'
       poly(c, 16, 29, '#ff4921', 4, red, 18)
       arc(c, 12, '#550608', 6)
@@ -327,7 +329,7 @@ export function renderGameFrame(c, s, screen) {
   drawArenaAndReactor(c, s)
   drawChordAndCrescent(c, s)
   if (screen === 'start') drawTitleScrim(c)
-  drawEntities(c, s)
+  drawEntities(c, s, screen === 'start')
   drawHitstop(c, s)
   for (const e of screen === 'end' ? [] : s.effects) {
     c.save()

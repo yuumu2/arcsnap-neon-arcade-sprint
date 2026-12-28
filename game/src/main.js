@@ -1,4 +1,5 @@
 // Browser boot, staged captures, unified controls and fixed-step scheduling.
+import { titleMine } from './screens.js'
 import { DEG } from './config.js'
 import { createRunState, stepSimulation, STEP } from './simulation.js'
 import { beginAnchorSweep, executeChordSnap } from './chord_snap.js'
@@ -26,7 +27,7 @@ export function stage(screen, seed, shot) {
         [-158, -211],
         [-56, -253, 'core'],
         [36, -264],
-        [179, -197, 'mine'],
+        titleMine,
       ]
     : [
         [-244, -89],
@@ -126,7 +127,10 @@ export function boot() {
         if (s.finished) screen = 'end'
       } else if (screen === 'start') {
         s.ticks++
-        for (const t of s.entities) t.y = t.base + Math.sin(t.age + s.ticks * 0.012) * 9
+        for (const t of s.entities) {
+          const drift = t.kind === 'mine' ? 2 : 9
+          t.y = t.base + Math.sin(t.age + s.ticks * 0.012) * drift
+        }
       }
       acc -= STEP
     }
