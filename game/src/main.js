@@ -2,7 +2,7 @@
 import { titleMine } from './screens.js'
 import { DEG } from './config.js'
 import { createRunState, stepSimulation, STEP } from './simulation.js'
-import { beginAnchorSweep, executeChordSnap } from './chord_snap.js'
+import { beginAnchorSweep, executeChordSnap, pointOnRing } from './chord_snap.js'
 import { initSynthAudio } from './audio.js'
 import { loadBestScore } from './scoring.js'
 import { prepareGlowSprites, renderGameFrame } from './renderer.js'
@@ -51,9 +51,24 @@ export function stage(screen, seed, shot) {
     age: 1 + s.random(),
     base: y,
   }))
+  if (screen === 'play') {
+    s.gold = 4.2
+    const anchor = pointOnRing(s.anchor)
+    const glider = pointOnRing(s.angle)
+    const x = (anchor.x + glider.x) / 2
+    const y = (anchor.y + glider.y) / 2
+    const mine = s.entities.find((entity) => entity.kind === 'mine')
+    Object.assign(mine, { x, y, a: Math.atan2(y, x), base: y })
+    const nearbyDrone = s.entities.find((entity) => entity.x === -62 && entity.y === -156)
+    Object.assign(nearbyDrone, { x: -100, y: -185, a: Math.atan2(-185, -100), base: -185 })
+    const dart = s.entities.find((entity) => entity.kind === 'dart' && entity.x === -161)
+    Object.assign(dart, { x: -180, y: -215, a: Math.atan2(-215, -180), base: -215 })
+    s.stagedSlice = { x, y }
+  }
   if (!title) {
     s.burns = [{ a: 0.35, age: 0.18 }]
     s.effects = [{ points: 3120, x: 64, y: 262, life: 0.34 }]
+    if (screen === 'play') s.effects.push({ ...s.stagedSlice, kind: 'mine', life: 0.4 })
   }
   if (screen === 'end')
     Object.assign(s, {

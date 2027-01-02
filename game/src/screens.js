@@ -42,13 +42,13 @@ export function renderGameplayHud(c, s) {
     ink = '#c8dcf5',
     tier = TIER_CONFIGS[s.tier]
   label(c, 'SCORE', left, 158, 25, ink, 4)
-  label(c, format(s.score), left, 217, 58, white, 0, 210)
+  label(c, format(s.score), left, 217, 72, white, 0, 210)
   label(c, 'STREAK', left, 303, 25, ink, 4)
-  label(c, '×' + s.streak, left, 360, 58, pink)
+  label(c, '×' + s.streak, left, 356, 72, pink, 0, 210)
   bar(c, 401, s.decay / SCORE_RULES.decay, pink)
   const flash = s.gold && s.gold < 1.2 && s.ticks % 24 < 12
   label(c, s.gold ? 'GOLD SURGE' : 'SURGE', left, 485, 25, ink, 2, 208)
-  label(c, s.gold ? s.gold.toFixed(1) + 's' : s.charge + '%', left, 540, 54, flash ? white : gold)
+  label(c, s.gold ? s.gold.toFixed(1) + 's' : s.charge + '%', left, 535, 66, flash ? white : gold, 0, 210)
   bar(c, 580, s.gold ? s.gold / 5 : s.charge / 100, flash ? white : gold)
   label(c, 'TIME LEFT', right, 158, 25, ink, 3)
   label(
@@ -56,7 +56,7 @@ export function renderGameplayHud(c, s) {
     s.time.toFixed(1) + 's',
     right,
     222,
-    72,
+    86,
     s.tier === 3 ? (s.ticks % 100 < 50 ? gold : red) : white,
     0,
     210,

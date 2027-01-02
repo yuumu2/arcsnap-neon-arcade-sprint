@@ -198,6 +198,35 @@ export function drawChordAndCrescent(c, s) {
   arc(c, 10, white, 5)
   c.restore()
 }
+function drawTitleSweepEchoes(c, s) {
+  const anchor = pos(s.anchor)
+  c.save()
+  c.globalCompositeOperation = 'lighter'
+  for (let i = 3; i >= 1; i--) {
+    const angle = s.angle - s.dir * i * 9 * DEG
+    const tip = pos(angle)
+    c.globalAlpha = 0.1 + (4 - i) * 0.07
+    line(c, anchor, tip, cyan, 4 + (4 - i))
+    arc(c, R - i * 6, cyan, 4, angle - s.dir * 11 * DEG, angle, s.dir)
+    bloom(c, tip.x, tip.y, 42, cyan)
+  }
+  c.restore()
+}
+function drawStagedSlice(c, s) {
+  if (!s.stagedSlice) return
+  const a = pos(s.anchor), b = pos(s.angle)
+  const dx = b.x - a.x, dy = b.y - a.y
+  const length = Math.hypot(dx, dy)
+  const x = s.stagedSlice.x, y = s.stagedSlice.y
+  const start = { x: x - dx / length * 36, y: y - dy / length * 36 }
+  const end = { x: x + dx / length * 36, y: y + dy / length * 36 }
+  c.save()
+  c.shadowBlur = 16
+  c.shadowColor = gold
+  line(c, start, end, gold, 9)
+  line(c, start, end, white, 3)
+  c.restore()
+}
 export function drawEntities(c, s, title = false) {
   for (const t of s.entities) {
     const mine = t.kind === 'mine',
@@ -220,6 +249,16 @@ export function drawEntities(c, s, title = false) {
       arc(c, 12, '#550608', 6)
       arc(c, 8, '#ffdcb4', 3)
       arc(c, 4, red, 6)
+      if (s.gold > 0) {
+        c.save()
+        c.rotate(-t.age)
+        c.globalAlpha = 0.8 + 0.2 * Math.cos(s.ticks * 0.08)
+        const radius = 45
+        const edge = radius * Math.SQRT2
+        c.setLineDash([19, edge - 38, 19, 0])
+        poly(c, 4, radius, gold, 4.5)
+        c.restore()
+      }
     } else if (core) {
       poly(c, 6, 23, gold, 5, '#9c5609')
       poly(c, 6, 13, white, 3, gold)
@@ -286,7 +325,7 @@ export function drawBursts(c, e) {
   for (let i = 0; i < 14; i++) {
     const r = 22 + (0.45 - e.life) * (80 + i * 9),
       a = i * 2.4
-    line(c, pos(a, r), pos(a, r + 11), i % 2 ? white : e.kind === 'core' ? gold : pink, 4)
+    line(c, pos(a, r), pos(a, r + 11), i % 2 ? white : e.kind === 'core' || e.kind === 'mine' ? gold : pink, 4)
   }
 }
 export function drawPopup(c, e) {
@@ -327,9 +366,11 @@ export function renderGameFrame(c, s, screen) {
   c.translate(640, 360)
   applyShake(c, s)
   drawArenaAndReactor(c, s)
+  if (screen === 'start') drawTitleSweepEchoes(c, s)
   drawChordAndCrescent(c, s)
   if (screen === 'start') drawTitleScrim(c)
   drawEntities(c, s, screen === 'start')
+  if (screen === 'play') drawStagedSlice(c, s)
   drawHitstop(c, s)
   for (const e of screen === 'end' ? [] : s.effects) {
     c.save()
